@@ -1,0 +1,20 @@
+server:
+  port: 8080
+  host: "0.0.0.0"
+
+database:
+  path: "./data.db"
+
+upload:
+  path: "./uploads"
+  max_size_mb: 10
+
+jwt:
+  access_secret: "change-me-access-secret-please"
+  refresh_secret: "change-me-refresh-secret-please"
+  access_ttl_hours: 24
+  refresh_ttl_hours: 720
+
+default_user:
+  username: "admin"
+  password: "123456"

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>编辑 - AetherNote</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<style>
+.preview-pane pre code.hljs{background:var(--pre-bg,#2d2d2d);color:#e0e0e0}
+.preview-pane pre code .hljs-keyword{color:#569cd6}
+.preview-pane pre code .hljs-string{color:#ce9178}
+.preview-pane pre code .hljs-number{color:#b5cea8}
+.preview-pane pre code .hljs-comment{color:#8b949e}
+.preview-pane pre code .hljs-function{color:#dcdcaa}
+.preview-pane pre code .hljs-type{color:#4ec9b0}
+.preview-pane pre code .hljs-meta{color:#8b949e}
+.preview-pane pre code .hljs-title{color:#dcdcaa}
+.preview-pane pre code .hljs-attr{color:#9cdcfe}
+.preview-pane pre code .hljs-params{color:#9cdcfe}
+.preview-pane pre code .hljs-literal{color:#569cd6}
+.preview-pane pre code .hljs-variable{color:#9cdcfe}
+.preview-pane pre code .hljs-selector-tag{color:#569cd6}
+.preview-pane pre code .hljs-selector-class{color:#d7ba7d}
+.preview-pane pre code .hljs-built_in{color:#4ec9b0}
+</style>
+<style>
+:root{--bg:#fff;--text:#333;--border:#e8e8e8;--toolbar-bg:#fafafa;--cm-bg:#fff;--cm-gutter-bg:#fafafa;--cm-gutter-text:#aaa;--cm-active-gutter:#eef;--cm-selection:#dde4ff;--pre-bg:#2d2d2d;--pre-text:#f5f5f5}
+.toc-panel{position:absolute;right:0;top:42px;bottom:0;width:260px;background:var(--bg);border-left:1px solid var(--border);z-index:10;display:flex;flex-direction:column;overflow:hidden}
+.toc-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:15px}
+.toc-list{flex:1;overflow-y:auto;padding:8px 0}
+.toc-item{display:block;width:100%;text-align:left;padding:6px 16px;border:none;background:none;color:var(--text);cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc-item:hover{background:var(--toolbar-bg)}
+.toc-item.l1{padding-left:16px;font-weight:600;font-size:14px}
+.toc-item.l2{padding-left:32px}
+.toc-item.l3{padding-left:48px;font-size:12px;color:var(--cm-gutter-text)}
+.toc-item.l4{padding-left:60px;font-size:12px;color:var(--cm-gutter-text)}
+body.dark{--bg:#1e1e1e;--text:#d4d4d4;--border:#333;--toolbar-bg:#252525;--preview-bg:#1e1e1e;--code-bg:#3a3a3a;--cm-bg:#1e1e1e;--cm-gutter-bg:#1e1e1e;--cm-gutter-text:#555;--cm-active-gutter:#2a2d2e;--cm-selection:#264f78;--pre-bg:#1a1a2e;--pre-text:#e0e0e0}
+#cm-editor{height:100%;font-size:15px}
+.cm-editor{height:100%}
+.cm-editor .cm-content{font-family:'Cascadia Code','Fira Code','Consolas',monospace;line-height:1.6}
+body{background:var(--bg);color:var(--text)}
+.editor-toolbar{background:var(--toolbar-bg);border-color:var(--border)}
+.editor-toolbar input[type=text]{background:var(--bg);color:var(--text);border-color:var(--border)}
+.editor-toolbar button{background:var(--bg);color:var(--text);border-color:var(--border)}
+.cm-editor .cm-gutters{border-right:1px solid var(--border)!important;background:var(--cm-gutter-bg)!important;color:var(--cm-gutter-text)!important}
+.cm-editor .cm-activeLineGutter{background:var(--cm-active-gutter)!important}
+.cm-editor.cm-focused .cm-selectionBackground{background:var(--cm-selection)!important}
+.cm-editor{background:var(--cm-bg)}
+.cm-editor .cm-content{color:var(--text)}
+.preview-pane{background:var(--bg);border-color:var(--border);color:var(--text);overflow-y:auto}
+.preview-pane *{color:var(--text)}
+.preview-pane h1,.preview-pane h2,.preview-pane h3,.preview-pane h4{color:var(--text);border-color:var(--border)}
+.preview-pane pre{background:var(--pre-bg);color:var(--pre-text)}
+.preview-pane pre code{background:none;color:var(--pre-text)}
+.preview-pane code{background:var(--border);color:var(--text)}
+.preview-pane blockquote{border-color:#667eea;color:var(--text);opacity:0.8}
+.preview-pane table,.preview-pane th,.preview-pane td{border-color:var(--border)}
+.preview-pane th{background:var(--toolbar-bg)}
+.preview-pane a{color:#667eea}
+.preview-pane pre{background:var(--pre-bg);color:var(--pre-text)}
+#preview img{max-width:100%}
+</style>
+</head>
+<body>
+<div class="editor-page" id="app">
+  <div class="editor-toolbar">
+    <a href="/"><button>←</button></a>
+    <input type="text" id="title" placeholder="笔记标题">
+    <select id="notebookSelect" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:var(--bg);color:var(--text);max-width:140px">
+      <option value="">无笔记本</option>
+    </select>
+    <button onclick="toggleToc()" title="目录">📑</button>
+    <button onclick="toggleDark()" id="themeBtn">🌙</button>
+    <button onclick="togglePreview()" id="previewBtn">预览</button>
+    <button onclick="uploadImage()">🖼</button>
+    <button class="btn-save" onclick="save()">保存</button>
+  </div>
+  <div class="toc-panel" id="tocPanel" style="display:none">
+    <div class="toc-header">
+      <span>目录</span>
+      <button onclick="toggleToc()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text)">×</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </div>
+  <div class="editor-body" id="editorBody">
+    <div class="cm-wrap" id="cmWrap"><div id="cm-editor"></div></div>
+    <div class="preview-pane" id="preview"></div>
+  </div>
+</div>
+
+<script src="/static/js/highlight.min.js"></script>
+<script src="/static/js/cm_bundle.js"></script>
+<script src="/static/js/api.js"></script>
+<script>
+if (!API.isAuth()) location.href = '/login';
+
+const {EditorView,EditorState,keymap,lineNumbers,highlightActiveLineGutter,highlightSpecialChars,history,drawSelection,indentOnInput,bracketMatching,closeBrackets,autocompletion,rectangularSelection,crosshairCursor,highlightActiveLine,highlightSelectionMatches,defaultKeymap,historyKeymap,searchKeymap,indentWithTab,markdown,markdownLanguage,languages,placeholder,syntaxHighlighting,defaultHighlightStyle} = CM;
+
+let view, noteId, previewMode = false, darkMode = false, selNotebook = null, tocItems = [];
+
+function initEditor(content) {
+  view = new EditorView({
+    state: EditorState.create({
+      doc: content || '',
+      extensions: [
+        lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(),
+        drawSelection(), EditorState.allowMultipleSelections.of(true), indentOnInput(),
+        bracketMatching(), closeBrackets(), autocompletion(), rectangularSelection(),
+        crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
+        keymap.of([...defaultKeymap, ...searchKeymap, ...historyKeymap, indentWithTab]),
+        markdown({base: markdownLanguage, codeLanguages: languages}),
+        syntaxHighlighting(defaultHighlightStyle),
+        placeholder('开始编写 Markdown...'),
+        EditorView.updateListener.of(u => { if (u.docChanged) buildPreview(); }),
+        EditorView.domEventHandlers({paste:(e,ev)=>{const it=e.clipboardData?.items;if(it)for(const i of it){if(i.type.startsWith('image/')){e.preventDefault();const r=new FileReader();r.onload=()=>handleImg(r.result);r.readAsDataURL(i.getAsFile());return true}}return false}}),
+      ],
+    }),
+    parent: document.getElementById('cm-editor'),
+  });
+  view.focus();
+  buildPreview();
+}
+
+function getContent() { return view ? view.state.doc.toString() : ''; }
+
+// --- TOC ---
+let tocVisible = false;
+function toggleToc() {
+  tocVisible = !tocVisible;
+  document.getElementById('tocPanel').style.display = tocVisible ? 'flex' : 'none';
+  if (tocVisible) buildToc();
+}
+
+function buildToc() {
+  const lines = getContent().split('\n');
+  tocItems = [];
+  const re = /^(#{1,6})\s+(.+)$/;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(re);
+    if (m) tocItems.push({level: m[1].length, text: m[2], line: i});
+  }
+  const list = document.getElementById('tocList');
+  if (!tocItems.length) {
+    list.innerHTML = '<div style="padding:16px;color:var(--cm-gutter-text);font-size:13px">没有标题</div>';
+    return;
+  }
+  list.innerHTML = tocItems.map(it => `
+    <button class="toc-item l${it.level}" onclick="jumpToLine(${it.line})">${esc(it.text)}</button>
+  `).join('');
+}
+
+function jumpToLine(lineNum) {
+  if (!view) return;
+  // 1. Jump in editor
+  const doc = view.state.doc;
+  let pos = 0;
+  for (let i = 0; i < lineNum && i < doc.lines; i++) {
+    pos = doc.line(i + 1).from;
+  }
+  view.dispatch({selection: {anchor: pos}});
+  view.dispatch({effects: EditorView.scrollIntoView(pos, {y: 'start', yMargin: 20})});
+  view.focus();
+  // 2. Scroll preview to the nearest heading above this line
+  const preview = document.getElementById('preview');
+  // Find which tocItem is closest (the last one whose line <= lineNum)
+  let idx = -1;
+  for (let i = 0; i < tocItems.length; i++) {
+    if (tocItems[i].line <= lineNum) idx = i;
+  }
+  if (idx >= 0) {
+    const el = document.getElementById('h_' + idx);
+    if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+}
+
+function buildPreview() {
+  const md = getContent();
+  document.getElementById('preview').innerHTML = md ? parseMD(md) : '<p style="color:var(--text);opacity:0.3;padding:40px">空文档</p>';
+  if (md && window.hljs) hljs.highlightAll();
+}
+
+function toggleDark() {
+  darkMode = !darkMode;
+  document.body.classList.toggle('dark', darkMode);
+  document.getElementById('themeBtn').textContent = darkMode ? '☀' : '🌙';
+  localStorage.setItem('darkMode', darkMode ? '1' : '0');
+  if (view) view.focus();
+}
+
+// 0=全编辑, 1=分屏, 2=全预览
+function togglePreview() {
+  previewMode = (previewMode + 1) % 3;
+  const body = document.getElementById('editorBody');
+  const btn = document.getElementById('previewBtn');
+  const cmWrap = document.getElementById('cmWrap');
+  const labels = ['预览', '全预览', '编辑'];
+  body.classList.remove('split', 'full-preview');
+  if (previewMode === 1) {
+    body.classList.add('split');
+  } else if (previewMode === 2) {
+    body.classList.add('full-preview');
+  }
+  btn.textContent = labels[previewMode];
+  if (previewMode === 2 || (previewMode === 1 && window.innerWidth <= 768)) {
+    cmWrap.style.display = 'none';
+  } else {
+    cmWrap.style.display = '';
+    setTimeout(() => view.focus(), 50);
+  }
+  buildPreview();
+}
+
+function parseMD(md) {
+  let h = md;
+  // 1. Protect code blocks with placeholders
+  const codeBlocks = [];
+  h = h.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    codeBlocks.push('<pre><code>' + esc(code.trimEnd()) + '</code></pre>');
+    return '\x00CODE' + (codeBlocks.length - 1) + '\x00';
+  });
+  // 2. Inline formatting
+  h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+  h = h.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">');
+  h = h.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  h = h.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // 3. Block elements
+  let hidx = 0;
+  h = h.replace(/^(#{1,6}) (.+)$/gm, (_, hashes, text) => {
+    const lv = hashes.length;
+    return '<h' + lv + ' id="h_' + (hidx++) + '">' + text + '</h' + lv + '>';
+  });
+  h = h.replace(/^---$/gm, '<hr>');
+  h = h.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+  h = h.replace(/^- (.+)$/gm, '<li>$1</li>');
+  h = h.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+  // 4. Paragraphs
+  h = h.replace(/\n\n/g, '</p><p>');
+  h = '<p>' + h + '</p>';
+  h = h.replace(/<p>\s*<\/p>/g, '');
+  // 5. Restore code blocks
+  h = h.replace(/\x00CODE(\d+)\x00/g, (_, i) => codeBlocks[parseInt(i)]);
+  return h;
+}
+
+async function uploadImage() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = async () => {
+    const file = input.files[0]; if (!file) return;
+    const data = await API.upload(file);
+    if (data && data.url) {
+      view.dispatch({changes: {from: view.state.selection.main.from, insert: '![](' + data.url + ')\n'}});
+      view.focus();
+    }
+  };
+  input.click();
+}
+
+async function handleImg(b64) {
+  const parts = b64.split(','); if (parts.length < 2) return;
+  const bytes = Uint8Array.from(atob(parts[1]), c => c.charCodeAt(0));
+  const file = new File([new Blob([bytes], {type:'image/png'})], 'paste.png', {type:'image/png'});
+  const data = await API.upload(file);
+  if (data && data.url) {
+    view.dispatch({changes: {from: view.state.selection.main.from, insert: '![](' + data.url + ')\n'}});
+    view.focus();
+  }
+}
+
+async function save() {
+  const title = document.getElementById('title').value.trim();
+  const content = getContent();
+  if (!title && !content) return;
+  const nbId = document.getElementById('notebookSelect').value;
+  const body = {title, content, notebook_id: nbId ? parseInt(nbId) : null};
+  let result;
+  if (noteId) {
+    result = await API.put('/api/v1/notes/' + noteId, body);
+  } else {
+    result = await API.post('/api/v1/notes', body);
+  }
+  if (result && result.note) {
+    noteId = result.note.id;
+    showToast('保存成功');
+  } else {
+    showToast('保存失败', true);
+  }
+}
+
+async function loadNotebooks() {
+  const data = await API.get('/api/v1/notebooks');
+  const sel = document.getElementById('notebookSelect');
+  if (data && data.notebooks) {
+    sel.innerHTML = '<option value="">无笔记本</option>' + data.notebooks.map(n =>
+      '<option value="' + n.id + '">' + esc(n.name) + '</option>').join('');
+  }
+  if (selNotebook) sel.value = selNotebook;
+}
+
+function showToast(msg, err) {
+  const t = document.createElement('div');
+  t.className = 'toast'; if (err) t.style.background = '#e53e3e';
+  t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+
+async function loadNote() {
+  const params = new URLSearchParams(location.search);
+  noteId = params.get('id');
+  loadNotebooks();
+  // Restore theme
+  if (localStorage.getItem('darkMode') === '1') { darkMode = false; toggleDark(); }
+  if (noteId) {
+    const data = await API.get('/api/v1/notes/' + noteId);
+    if (data && data.note) {
+      document.getElementById('title').value = data.note.title;
+      if (data.note.notebook_id) {
+        selNotebook = data.note.notebook_id;
+        const sel = document.getElementById('notebookSelect');
+        sel.value = selNotebook;
+      }
+      initEditor(data.note.content);
+      return;
+    }
+  }
+  initEditor('');
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); }
+});
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+loadNote();
+</script>
+</body>
+</html>

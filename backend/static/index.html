@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AetherNote</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<style>
+.sidebar.collapsed{width:40px;padding:16px 4px;overflow:hidden}
+.sidebar.collapsed h2,.sidebar.collapsed .nb-list,.sidebar.collapsed .add-nb{display:none}
+.sidebar.collapsed .sidebar-toggle{display:block;text-align:center;cursor:pointer;font-size:18px;padding:8px 0}
+.sidebar-toggle{display:none}
+.sidebar .sidebar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sidebar .sidebar-header h2{margin-bottom:0}
+.sidebar .sidebar-header button{background:none;border:none;cursor:pointer;font-size:18px;padding:2px 6px;color:#999}
+.sidebar .sidebar-header button:hover{color:#333}
+/* collapsed edge bar */
+.sidebar.collapsed .sidebar-edge{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sidebar-edge{display:none}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script src="/static/js/api.js"></script>
+<script>
+if (!API.isAuth()) location.href = '/login';
+
+let notes = [], notebooks = [], selNotebook = null, page = 1, hasMore = true, sidebarOpen = true;
+const PAGE_SIZE = 20;
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="sidebar${sidebarOpen ? '' : ' collapsed'}" id="sidebar">
+      <div class="sidebar-header">
+        <h2>笔记本</h2>
+        <button onclick="toggleSidebar()" title="折叠侧栏">${sidebarOpen ? '◀' : '▶'}</button>
+      </div>
+      <div class="add-nb" style="margin-bottom:8px">
+        <input id="nbName" type="text" placeholder="新建笔记本" onkeydown="if(event.key==='Enter')addNotebook()">
+        <button onclick="addNotebook()">+</button>
+      </div>
+      <div class="nb-list">
+        <div class="nb-item ${selNotebook === null ? 'active' : ''}" onclick="filterNotes(null)">全部笔记</div>
+        ${notebooks.map(n => `
+          <div class="nb-item ${selNotebook === n.id ? 'active' : ''}" onclick="filterNotes(${n.id})">
+            <span>${esc(n.name)}</span>
+            <span class="del" onclick="event.stopPropagation();delNotebook(${n.id})">×</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="sidebar-edge">
+        <button onclick="toggleSidebar()" style="background:none;border:none;cursor:pointer;font-size:18px;color:#999;padding:4px">▶</button>
+      </div>
+    </div>
+    <div class="main">
+      <div class="toolbar">
+        <button onclick="toggleSidebar()" id="menuBtn" style="background:none;border:none;cursor:pointer;font-size:18px;padding:4px 8px">☰</button>
+        <input type="text" id="search" placeholder="搜索笔记..." oninput="search()">
+        <a href="/editor"><button class="btn-primary">+ 新建</button></a>
+        <button class="btn-logout" onclick="logout()">退出</button>
+      </div>
+      <div class="note-list" id="noteList"></div>
+    </div>`;
+  renderNotes();
+}
+
+function renderNotes() {
+  const list = document.getElementById('noteList');
+  if (!list) return;
+  if (!notes.length) {
+    list.innerHTML = '<div class="note-empty"><div class="icon">📝</div><p>没有笔记</p><p style="font-size:13px;color:#ccc">点击右上角"新建"开始</p></div>';
+    return;
+  }
+  list.innerHTML = notes.map(n => {
+    const d = new Date(n.updated_at);
+    const preview = (n.summary || '').replace(/[#*`\n]/g, ' ').trim().substring(0, 80);
+    const nbName = notebooks.find(x => x.id === n.notebook_id);
+    return `
+      <div class="note-card" onclick="location.href='/editor?id=${n.id}'">
+        <h3>${n.title || '无标题'} ${n.is_pinned ? '<span class="pin">📌</span>' : ''}</h3>
+        <div class="preview">${esc(preview)}</div>
+        <div class="meta">
+          ${nbName ? '<span>📁 '+esc(nbName.name)+'</span>' : ''}
+          <span>${fmtDate(d)}</span>
+        </div>
+      </div>`;
+  }).join('');
+  if (hasMore) {
+    list.innerHTML += '<div class="pagination" id="loadMore">加载更多...</div>';
+    const loadMore = document.getElementById('loadMore');
+    if (loadMore) {
+      new IntersectionObserver(e => { if (e[0].isIntersecting) { loadPage(); } }, {}).observe(loadMore);
+    }
+  }
+}
+
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  render();
+}
+
+// Data
+async function loadData() {
+  await Promise.all([loadNotes(), loadNotebooks()]);
+  render();
+}
+async function loadNotes(append = false) {
+  if (!append) { page = 1; hasMore = true; }
+  const qs = `page=${page}&page_size=${PAGE_SIZE}` +
+    (selNotebook ? `&notebook_id=${selNotebook}` : '') +
+    (document.getElementById('search')?.value ? `&search=${encodeURIComponent(document.getElementById('search').value)}` : '');
+  const data = await API.get('/api/v1/notes?' + qs);
+  if (!data) return;
+  notes = append ? [...notes, ...data.notes] : data.notes;
+  hasMore = data.page * data.page_size < data.total;
+}
+async function loadPage() { page++; await loadNotes(true); renderNotes(); }
+async function loadNotebooks() {
+  const data = await API.get('/api/v1/notebooks');
+  if (data) notebooks = data.notebooks || [];
+}
+async function filterNotes(nbId) { selNotebook = nbId; page = 1; await loadNotes(); renderNotes(); }
+async function addNotebook() {
+  const input = document.getElementById('nbName'); if (!input) return;
+  const name = input.value.trim(); if (!name) return;
+  await API.post('/api/v1/notebooks', {name}); input.value = '';
+  await loadNotebooks(); render();
+}
+async function delNotebook(id) {
+  if (!confirm('删除笔记本？笔记不会删除。')) return;
+  await API.del('/api/v1/notebooks/' + id);
+  if (selNotebook === id) selNotebook = null;
+  await loadNotebooks(); await loadNotes(); render();
+}
+function search() {
+  clearTimeout(window._searchTimer);
+  window._searchTimer = setTimeout(async () => { await loadNotes(); renderNotes(); }, 300);
+}
+
+function logout() { API.clearToken(); localStorage.removeItem('refresh_token'); location.href = '/login'; }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(d) { return d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0')+'-'+d.getDate().toString().padStart(2,'0')+' '+d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); }
+
+loadData();
+</script>
+</body>
+</html>

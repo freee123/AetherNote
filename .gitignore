@@ -1,0 +1,38 @@
+# Go
+backend/notebook-server.exe
+backend/usermgr.exe
+backend/data.db
+backend/data.db-shm
+backend/data.db-wal
+backend/uploads/
+backend/_bundle/
+frontend/notebook_app/_bundle/
+
+# Flutter
+frontend/notebook_app/build/
+frontend/notebook_app/.dart_tool/
+frontend/notebook_app/.flutter-plugins*
+frontend/notebook_app/web/
+frontend/notebook_app/macos/
+frontend/notebook_app/linux/
+frontend/notebook_app/android/app/
+frontend/notebook_app/ios/
+frontend/notebook_app/.idea/
+frontend/notebook_app/pubspec.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+
+# Temp
+*.tmp
+
